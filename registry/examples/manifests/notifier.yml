@@ -1,0 +1,12 @@
+# A CONSUMER: renders an outcome decided elsewhere. It names TYPES, never services:
+# swap the presence producer and this file does not change.
+service_id: notifier
+role: consumer
+domain: notify
+version: 2.0.0
+host: host-b
+priority: 2
+cadence: reactive
+consumes:
+  - {type: presence.estimate, schema_version: 1}
+  - {type: briefing.morning, schema_version: 1}

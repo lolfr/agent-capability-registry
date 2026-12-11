@@ -1,0 +1,40 @@
+# mcp-gate configuration — FICTIONAL example. Each enabled server becomes one connector:
+#   <public_base>/<name>/mcp
+# Read at start-up: restart the gate after editing.
+#
+# The tool list is an ALLOW-LIST: a tool missing here is invisible in tools/list and refused
+# before reaching the upstream, including tools the upstream adds later.
+
+public_base: https://mcp.example.com
+owner: owner                       # the only SSO account allowed to give consent
+redirect_uris:                     # OAuth callbacks accepted (the hosted client's documented callbacks)
+  - https://claude.ai/api/mcp/auth_callback
+  - https://claude.com/api/mcp/auth_callback
+
+servers:
+  notes:
+    enabled: true
+    title: Notes (read + narrow writes)
+    upstream: http://notes-mcp:8080/mcp          # reached by container name, no published port
+    tools:
+      - notes_search
+      - notes_get
+      - notes_set_status                         # a narrow write; there is no delete tool upstream
+
+  wiki:
+    enabled: true
+    title: Knowledge base
+    upstream: http://wiki-mcp:8080/mcp
+    tools: [wiki_search, wiki_get]               # wiki_create / wiki_update exist upstream but stay closed
+
+  homelab-status:
+    enabled: true
+    title: Infrastructure status (read only)
+    upstream: http://status-mcp:8080/mcp
+    tools: [host_health, container_list]         # container_logs deliberately NOT exposed (logs may hold tokens)
+
+  mail-search:
+    enabled: false                               # most sensitive: prepared, closed until decided
+    title: Full-text mail search
+    upstream: http://mail-search-mcp:8080/mcp
+    tools: [mail_search]

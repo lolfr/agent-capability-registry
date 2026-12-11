@@ -1,0 +1,36 @@
+# Minimal local stack: a Mosquitto broker + Kanaloa, in-memory (no database).
+#   docker compose -f docker-compose.example.yml up --build
+# then, in another shell, announce a service:
+#   docker compose -f docker-compose.example.yml exec broker mosquitto_pub -t lifeos/kanaloa/announce \
+#     -m '{"service_id":"calendar-sync","role":"sensor","domain":"calendar","version":"1","produces":[{"type":"calendar.event"}]}'
+#   docker compose -f docker-compose.example.yml exec broker mosquitto_pub -r -t lifeos/sys/calendar-sync/status -m '{"status":"online"}'
+# and watch the retained registry:
+#   docker compose -f docker-compose.example.yml exec broker mosquitto_sub -t 'lifeos/kanaloa/#' -v
+#
+# In production the broker requires authentication (MQTT_PASS_FILE points to a mounted
+# secret) and the service may persist to MySQL/MariaDB (DB_HOST, DB_PASS_FILE).
+services:
+  broker:
+    image: eclipse-mosquitto:2
+    command: ["mosquitto", "-c", "/mosquitto-no-auth.conf"]
+
+  kanaloa:
+    build: .
+    depends_on: [broker]
+    environment:
+      MQTT_HOST: broker
+      DECLARED_DIR: /declared
+      CONFIG_PATH: /config/kanaloa.yml
+      MANIFEST_PATH: /kanaloa.yml
+      SCAN_INTERVAL_S: "30"
+    volumes:
+      - ./config:/config:ro
+      - ./examples/manifests:/declared:ro     # stands in for the host collector's output
+      - ./kanaloa.yml:/kanaloa.yml:ro
+    healthcheck:
+      # honest: /tmp/health is touched ONLY while the MQTT client is connected
+      test: ["CMD-SHELL", "python -c \"import os,time,sys;sys.exit(0 if os.path.exists('/tmp/health') and time.time()-os.path.getmtime('/tmp/health')<90 else 1)\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s

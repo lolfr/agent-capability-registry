@@ -1,0 +1,17 @@
+# Kanaloa parameters (reloaded on SIGHUP).
+expire_declared_days: 14      # declared (manifest on disk) but never seen alive -> expired
+expire_absent_days: 30        # absent (LWT offline) without coming back -> expired
+lifecycle_check_s: 600
+bootstrap_from_retained: true # without a database: bootstrap from the retained registry snapshot
+conflicts:
+  emit_atoms: true            # POST {source: kanaloa, kind: conflict} to INGEST_URL when one appears (if set)
+  exclude_atoms: [orphan_producer]   # informational, not an alert
+# SHARED types: several producers are legitimate, so `producer_duplicate` is not raised for them.
+# The information is not removed — the snapshot lists every producer and marks the type `shared` —
+# it is CONSTRAINED: only a type listed here, with its reason, escapes the conflict.
+# Adding a type = one line + SIGHUP.
+shared_types:
+  intent.ack: "each capability acknowledges the intents it rendered itself"
+  device.caps: "each bridge describes its own devices"
+  device.result: "each bridge publishes the outcome of its own commands"
+  sys.health: "health heartbeat, one per entity"

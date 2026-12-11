@@ -1,0 +1,34 @@
+# mcp-gate behind Traefik — EXAMPLE.
+#
+# NO published port: Traefik reaches the gate by container name on the `proxy` network.
+# A host port would bypass the SSO in front of /authorize and the egress allow-list
+# (deploy/traefik-mcp.example.yml).
+services:
+  mcp-gate:
+    build: .
+    image: mcp-gate:latest
+    container_name: mcp-gate
+    restart: unless-stopped
+    init: true
+    volumes:
+      - ./data:/data                          # create it as the non-root user BEFORE the first start
+      - ./servers.yml:/app/servers.yml:ro     # mounted: the allow-list changes with a restart, no rebuild
+    environment:
+      TZ: UTC0
+      SSO_VERIFY_URL: http://sso:8080/forward-auth   # your SSO's forward-auth endpoint
+      SSO_COOKIE: sso_session
+    healthcheck:
+      # honest: PARSES /health — database writable + at least one server open
+      test: ["CMD-SHELL", "python -c \"import json,urllib.request,sys; r=urllib.request.urlopen('http://127.0.0.1:8080/health',timeout=4); sys.exit(0 if json.load(r).get('ok') else 1)\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks: [proxy, mcp-upstreams]
+    mem_limit: 128m
+
+networks:
+  proxy:
+    external: true
+  mcp-upstreams:
+    external: true

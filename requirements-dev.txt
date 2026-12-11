@@ -1,0 +1,5 @@
+# Everything needed to run both test suites from the repository root:
+#   python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/python -m pytest
+-r registry/requirements.txt
+-r gateway/requirements.txt
+pytest==8.4.1

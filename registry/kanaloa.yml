@@ -1,0 +1,16 @@
+# Kanaloa's own manifest: it announces itself like any other service.
+service_id: kanaloa
+role: consumer                 # control plane: produces no data facts, it keeps the map
+domain: registry
+version: 0.1.0
+priority: 4
+cadence: reactive
+owns:
+  - question: "who produces what, who consumes what"
+    subjects: []
+    state_topic: lifeos/kanaloa/registry
+    events_topic: lifeos/kanaloa/events
+produces:
+  - {type: kanaloa.conflict, level: 0, schema_version: 1, freshness_s: 86400, precision: registry}
+consumes: []                   # announce / status are control-plane protocol, not fact types
+recipes: []

@@ -1,0 +1,5 @@
+starlette==0.47.2
+uvicorn==0.35.0
+httpx==0.28.1
+python-multipart==0.0.20
+PyYAML==6.0.2

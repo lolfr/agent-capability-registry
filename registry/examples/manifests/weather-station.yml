@@ -1,0 +1,12 @@
+# A SENSOR: brings a fact from the world into the system, decides nothing.
+service_id: weather-station
+role: sensor
+domain: weather
+version: 1.2.0
+host: host-a
+priority: 4
+cadence: batch
+owns: []
+produces:
+  - {type: weather.observation, level: 0, schema_version: 1, freshness_s: 900, precision: station}
+consumes: []

@@ -1,0 +1,54 @@
+# Traefik dynamic configuration for mcp-gate — EXAMPLE (placeholder addresses).
+#
+# Two routers, two locks on top of the gate's own OAuth:
+#
+#   mcp-authorize : /authorize — open to ANY source IP (it is the owner's phone browser,
+#                   on mobile data or anywhere) but behind the `sso` middleware (passkey);
+#                   the gate re-verifies the cookie itself and requires the owner account.
+#   mcp-api       : everything else (discovery, /register, /token, /<server>/mcp) —
+#                   restricted to the hosted client's published EGRESS ranges + the LAN.
+#
+# The egress ranges below are PLACEHOLDERS (RFC 5737 documentation blocks). Use the ranges
+# published by the client vendor, e.g. for Claude:
+#   https://platform.claude.com/docs/en/api/ip-addresses   ("outbound" / egress section)
+# If the vendor changes them, connectors start failing with 403 *at the proxy* and the gate
+# sees nothing: tools/egress_sentinel.py watches for exactly that.
+#
+# The gate is reached BY CONTAINER NAME on the proxy network: publishing its port on the host
+# would bypass both routers.
+http:
+  middlewares:
+    client-egress-or-home:
+      ipAllowList:
+        sourceRange:
+          # Hosted client egress (placeholders — replace with the published ranges)
+          - "198.51.100.0/24"
+          - "203.0.113.0/24"
+          # Home: tests with curl / MCP Inspector from the LAN
+          - "10.0.0.0/8"
+          - "127.0.0.1/8"
+          - "2001:db8:1::/64"
+
+  routers:
+    mcp-authorize:
+      rule: "Host(`mcp.example.com`) && Path(`/authorize`)"
+      priority: 200
+      entryPoints: [websecure]
+      service: mcp-gate-svc
+      middlewares: [sso, rate-limit-default]
+      tls: {}
+
+    mcp-api:
+      rule: "Host(`mcp.example.com`)"
+      priority: 100
+      entryPoints: [websecure]
+      service: mcp-gate-svc
+      middlewares: [client-egress-or-home, rate-limit-default]
+      tls: {}
+
+  services:
+    mcp-gate-svc:
+      loadBalancer:
+        servers:
+          - url: "http://mcp-gate:8080"
+        passHostHeader: true

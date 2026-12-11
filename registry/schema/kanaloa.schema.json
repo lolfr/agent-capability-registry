@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/kanaloa/kanaloa.schema.json",
+  "title": "Kanaloa manifest (kanaloa.yml)",
+  "description": "Contract declared by a service: role, domain, owned questions, produced/consumed fact types. Kept consistent with kanaloa_client.validate_manifest (a test checks both agree).",
+  "type": "object",
+  "required": ["service_id", "role", "domain", "version"],
+  "properties": {
+    "service_id": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "kebab-case, = container name"},
+    "sys_id": {"type": "string", "pattern": "^[a-z0-9]+([-_][a-z0-9]+)*$", "description": "segment of <sys_prefix>/{sys_id}/status; default: service_id without a known prefix"},
+    "role": {"type": "string", "enum": ["sensor", "arm", "central", "consumer"]},
+    "domain": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+    "version": {"type": ["string", "number"]},
+    "host": {"type": "string", "description": "informative: which machine runs it"},
+    "priority": {"type": "integer", "minimum": 1, "maximum": 5, "default": 3},
+    "cadence": {"type": "string", "enum": ["reactive", "batch"], "default": "reactive"},
+    "owns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["question"],
+        "properties": {
+          "question": {"type": "string", "minLength": 1},
+          "subjects": {"type": "array", "items": {"type": "string"}},
+          "state_topic": {"type": "string", "minLength": 1},
+          "events_topic": {"type": "string", "minLength": 1}
+        },
+        "additionalProperties": false
+      }
+    },
+    "produces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["type"],
+        "properties": {
+          "type": {"$ref": "#/$defs/atomType"},
+          "level": {"type": "integer", "enum": [0, 1, 2], "default": 0},
+          "schema_version": {"type": "integer", "minimum": 1, "default": 1},
+          "freshness_s": {"type": "number", "minimum": 0, "description": "maximum age before the information is stale"},
+          "precision": {"type": "string", "description": "free vocabulary per domain: gps | zone | room | ..."}
+        },
+        "additionalProperties": false
+      }
+    },
+    "consumes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["type"],
+        "properties": {
+          "type": {"$ref": "#/$defs/atomType"},
+          "schema_version": {"type": "integer", "minimum": 1, "default": 1}
+        },
+        "additionalProperties": false
+      }
+    },
+    "recipes": {
+      "type": "array",
+      "description": "central role only: a protein 'folds' when all its ingredients are present within the window",
+      "items": {
+        "type": "object",
+        "required": ["protein", "ingredients"],
+        "properties": {
+          "protein": {"type": "string", "minLength": 1},
+          "ingredients": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/atomType"}},
+          "window_s": {"type": "number", "exclusiveMinimum": 0}
+        },
+        "additionalProperties": false
+      }
+    },
+    "announced_at": {"type": "string", "description": "set by announce()"},
+    "instance": {"type": "string", "description": "set by announce()"}
+  },
+  "patternProperties": {"^x_": {}},
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {"properties": {"role": {"not": {"const": "central"}}}, "required": ["role"]},
+      "then": {"properties": {"recipes": {"maxItems": 0}}}
+    }
+  ],
+  "$defs": {
+    "atomType": {"type": "string", "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$", "description": "domain.object — never a service name"}
+  }
+}

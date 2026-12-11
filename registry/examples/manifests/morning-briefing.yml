@@ -1,0 +1,18 @@
+# The CENTRAL: only assembles arm outputs. Its recipe says which facts must be present
+# (within a window) for the "protein" to fold.
+service_id: morning-briefing
+role: central
+domain: synthesis
+version: 0.1.0
+host: gpu-host
+priority: 3
+cadence: batch
+produces:
+  - {type: briefing.morning, level: 2, schema_version: 1, freshness_s: 86400}
+consumes:
+  - {type: presence.estimate, schema_version: 1}
+  - {type: weather.observation, schema_version: 1}
+recipes:
+  - protein: briefing.morning
+    ingredients: [presence.estimate, weather.observation, calendar.event]   # calendar.event: nobody produces it -> recipe_incomplete
+    window_s: 3600

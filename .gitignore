@@ -1,0 +1,19 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+data/
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*
+tls/
+secrets/
+*.key
+*.pem
+*.crt
+# local copy of the gate config (the example stays versioned)
+gateway/servers.yml
+access.json

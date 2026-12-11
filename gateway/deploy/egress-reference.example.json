@@ -1,0 +1,12 @@
+{
+  "_comment": "Snapshot of the CIDR ranges published on the vendor's IP-address page, as last reviewed. PLACEHOLDERS (RFC 5737 / RFC 3849): replace with the real published list. The sentinel alerts on ANY difference (added or removed).",
+  "page": "https://platform.claude.com/docs/en/api/ip-addresses",
+  "ranges": [
+    "198.51.100.0/24",
+    "203.0.113.0/24",
+    "192.0.2.128/25",
+    "2001:db8:a::/48",
+    "192.0.2.10/32",
+    "192.0.2.11/32"
+  ]
+}

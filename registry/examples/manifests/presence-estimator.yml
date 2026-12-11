@@ -1,0 +1,18 @@
+# An ARM: keeps a state, applies rules, is the SINGLE owner of a question.
+service_id: presence-estimator
+role: arm
+domain: presence
+version: 0.3.1
+host: host-a
+priority: 2
+cadence: reactive
+owns:
+  - question: "where is {subject}"
+    subjects: [resident, guest]
+    state_topic: home/presence/{subject}
+    events_topic: home/presence/{subject}/events
+produces:
+  - {type: presence.estimate, level: 1, schema_version: 1, freshness_s: 60, precision: room}
+consumes:
+  - {type: net.client_seen, schema_version: 1}     # no producer declared in this example -> orphan_consumer
+  - {type: phone.focus, schema_version: 1}
